@@ -1,12 +1,13 @@
-<h1 align="center">0x1NLP</h1>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/raihan0x1/0x1-nlp/main/docs/banner-dark.webp">
+  <img alt="raihan0x1/0x1-nlp — Configurable Indonesian NLP preprocessing in Python" src="https://raw.githubusercontent.com/raihan0x1/0x1-nlp/main/docs/banner-light.webp">
+</picture>
+
 <p align="center">
-  <em>Clean, normalize, and anonymize Indonesian text in Python. One dict of steps, one dependency.</em>
-</p>
-<p align="center">
-  <a href="https://pypi.org/project/0x1-nlp/"><img src="https://img.shields.io/pypi/v/0x1-nlp?style=flat-square&color=111111&label=pypi" alt="PyPI version"></a>
-  <a href="https://pypi.org/project/0x1-nlp/"><img src="https://img.shields.io/pypi/pyversions/0x1-nlp?style=flat-square&color=111111&label=python" alt="Python versions"></a>
-  <a href="https://github.com/raihan0x1/0x1-nlp/actions/workflows/ci.yml"><img src="https://github.com/raihan0x1/0x1-nlp/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/raihan0x1/0x1-nlp/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-111111?style=flat-square" alt="MIT license"></a>
+  <a href="https://pypi.org/project/0x1-nlp/"><img src="https://img.shields.io/pypi/v/0x1-nlp?style=flat-square&color=121A2E&label=pypi" alt="PyPI version"></a>
+  <a href="https://pypi.org/project/0x1-nlp/"><img src="https://img.shields.io/pypi/pyversions/0x1-nlp?style=flat-square&color=121A2E&label=python" alt="Python versions"></a>
+  <a href="https://github.com/raihan0x1/0x1-nlp/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/raihan0x1/0x1-nlp/ci.yml?branch=main&style=flat-square&label=CI&labelColor=121A2E" alt="CI"></a>
+  <a href="https://github.com/raihan0x1/0x1-nlp/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-121A2E?style=flat-square" alt="MIT license"></a>
 </p>
 
 | Preset | Before | After |
