@@ -4,6 +4,8 @@ Text cleaner for Indonesian text processing.
 
 import re
 
+from .text_cleaner import strip_html
+
 
 class TextCleanerWord:
     """Clean and normalize Indonesian text."""
@@ -80,23 +82,19 @@ class TextCleanerWord:
         return result
 
     def clean_html(self, text: str, force: bool = False) -> str:
-        """Remove HTML tags from text.
+        """Remove HTML tags, script/style blocks, and comments from text.
 
         Args:
             text: Input text with HTML tags
-            force: Force remove HTML even if enable_html_cleaning flag is False
+            force: Force remove HTML even if clean_html flag is False
 
         Returns:
-            Text with HTML tags removed
+            Text with HTML tags and script/style blocks removed
         """
         if not self._flags["clean_html"] and not force:
             return text
 
-        # Pattern untuk HTML tags - replace with space to preserve word boundaries
-        html_pattern = r"<[^>]+>"
-        result = re.sub(html_pattern, " ", text)
-        result = re.sub(r"\s+", " ", result).strip()
-        return result
+        return strip_html(text)
 
     def get_options(self) -> dict:
         """Get current cleaning options.

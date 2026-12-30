@@ -188,7 +188,7 @@ def demo_all_28_features():
 
     # 20. text_to_emoji
     demo_single_feature(
-        "text_to_emoji", "saya senang wajah tersenyum", "Convert text to emojis"
+        "text_to_emoji", "saya senang :wajah_gembira: :)", "Convert text to emojis"
     )
 
     # 21. spell_corrector_word
