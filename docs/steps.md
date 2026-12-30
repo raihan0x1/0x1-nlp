@@ -6,7 +6,7 @@ A `Pipeline` takes a dict of `{step_name: True/False}`. There are 28 steps, and 
 
 | Step | What it does | Input | Output |
 | :--- | :--- | :--- | :--- |
-| `clean_html` | Remove HTML tags | `<b>Halo</b> dunia` | `Halo dunia` |
+| `clean_html` | Remove HTML tags, `<script>`/`<style>` blocks, and comments | `<b>Halo</b> dunia` | `Halo dunia` |
 | `remove_urls` | Remove `http://` and `https://` URLs | `Cek https://example.com ya` | `Cek ya` |
 | `clean_urls` | Remove the protocol, keep the rest | `Cek https://example.com ya` | `Cek example.com ya` |
 
@@ -49,7 +49,7 @@ A `Pipeline` takes a dict of `{step_name: True/False}`. There are 28 steps, and 
 | `spell_corrector_sentence` | Replace slang and correct spelling, word by word | `gmn kabar lo?` | `bagaimana kabar kamu?` |
 | `spell_corrector_word` | The same for text that is a single word | `gk` | `tidak` |
 | `emoji_to_text` | Replace emoji with their Indonesian names | `Saya senang 😊` | `Saya senang wajah_tersenyum_dengan_mata_bahagia` |
-| `text_to_emoji` | Replace emoji names with emoji | `wajah_gembira` | `😀` |
+| `text_to_emoji` | Replace `:shortcodes:`, emoticons, and canonical emoji names with emoji | `wajah_gembira :)` | `😀 😊` |
 
 ## Linguistics
 
@@ -114,9 +114,4 @@ main musik senang
 
 ## Known limits
 
-- `clean_html` removes tags only. Text inside `<script>` stays: `<script>alert('x')</script>Halo` becomes `alert('x') Halo`.
 - `remove_urls` does not match links that start with `www.`; `replace_link` does.
-- `remove_phones` matches any run of nine or more digits, spaces, dashes, and parentheses that ends in a digit. It also removes dates such as `12-12-2026` and ID numbers.
-- `remove_emoji` misses flags and some symbols such as ⭐. It can leave an invisible variation selector after emoji such as ☀️ and ❤️.
-- `spell_corrector_word` and `spell_corrector_sentence` replace an unknown word with the closest dictionary word, which can be wrong: `website` becomes `wesi`.
-- `text_to_emoji` also matches single words from emoji names, so ordinary words can turn into emoji.

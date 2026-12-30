@@ -4,6 +4,129 @@ Text cleaner for Indonesian text processing.
 
 import re
 
+_HTML_BLOCK_PATTERN = re.compile(
+    r"<(?P<tag>script|style)(?=\s|>)[^>]*(?<!/)>.*?(?:</(?P=tag)\s*>|$)",
+    re.IGNORECASE | re.DOTALL,
+)
+_HTML_COMMENT_PATTERN = re.compile(r"<!--.*?-->", re.DOTALL)
+_HTML_TAG_PATTERN = re.compile(r"<(?:[!?]|/?[a-zA-Z])[^>]*>")
+
+# Comprehensive UTS #51 emoji pattern covering flags (regional indicators and
+# subdivision tags), keycaps, text-default symbols with VS16, pictographs with
+# optional skin-tone modifiers / VS16, and arbitrary ZWJ sequences.
+_EMOJI_BASE = (
+    r"["
+    r"\u231A-\u231B"
+    r"\u2328"
+    r"\u23CF"
+    r"\u23E9-\u23F3"
+    r"\u23F8-\u23FA"
+    r"\u25FD-\u25FE"
+    r"\u2600-\u26FF"
+    r"\u2700-\u27BF"
+    r"\u2934-\u2935"
+    r"\u2B05-\u2B07"
+    r"\u2B1B-\u2B1C"
+    r"\u2B50"
+    r"\u2B55"
+    r"\U0001F000-\U0001F02F"
+    r"\U0001F0A0-\U0001F0FF"
+    r"\U0001F170-\U0001F19A"
+    r"\U0001F200-\U0001F2FF"
+    r"\U0001F300-\U0001F5FF"
+    r"\U0001F600-\U0001F64F"
+    r"\U0001F680-\U0001F6FF"
+    r"\U0001F700-\U0001F77F"
+    r"\U0001F780-\U0001F7FF"
+    r"\U0001F800-\U0001F8FF"
+    r"\U0001F900-\U0001F9FF"
+    r"\U0001FA00-\U0001FA6F"
+    r"\U0001FA70-\U0001FAFF"
+    r"]"
+)
+_EMOJI_VS16_REQUIRED = (
+    r"["
+    r"\u00A9\u00AE\u2122"
+    r"\u203C\u2049\u2139"
+    r"\u2194-\u2199\u21A9-\u21AA"
+    r"\u24C2\u25AA-\u25AB\u25B6\u25C0\u25FB-\u25FC"
+    r"\u3030\u303D\u3297\u3299"
+    r"]\uFE0F"
+)
+_EMOJI_ATOM = (
+    r"(?:"
+    r"\U0001F3F4[\U000E0020-\U000E007E]+\U000E007F"
+    r"|[\U0001F1E6-\U0001F1FF]{2}"
+    r"|[0-9#*]\uFE0F?\u20E3"
+    r"|"
+    + _EMOJI_VS16_REQUIRED
+    + r"|"
+    + _EMOJI_BASE
+    + r"(?:\uFE0F|[\U0001F3FB-\U0001F3FF]){0,2}"
+    r")"
+)
+_EMOJI_PATTERN = re.compile(_EMOJI_ATOM + r"(?:\u200D" + _EMOJI_ATOM + r")*")
+
+# Structured phone patterns (Indonesian mobile/landline, international +E.164,
+# and parenthesized area codes) guarded against dates, IDs, and order numbers.
+_INTL_PHONE = (
+    r"(?<![\w/#-])\+[1-9](?:"
+    r"\d{7,14}"
+    r"|\d{0,2}[-\s.]?\(\d{1,4}\)[-\s.]?\d{2,8}(?:[-\s.]\d{2,5}){0,2}"
+    r"|\d{0,2}(?:[-\s.]\d{1,4}){2,4}"
+    r"|\d{0,2}[-\s.]\d{1,4}[-\s.]\d{5,8}"
+    r"|\d{0,2}[-\s.]\d{6,12}"
+    r")"
+)
+_ID_62_PHONE = (
+    r"(?<![\w/#+-])62(?:"
+    r"8\d{7,11}"
+    r"|[-\s.]?8\d{1,3}(?:[-\s.]\d{2,5}){1,3}"
+    r"|[-\s.]8\d{6,10}"
+    r"|[-\s.](?:\([2-9]\d{1,2}\)|[2-9]\d{1,2})[-\s.]\d{3,4}(?:[-\s.]?\d{3,4})?"
+    r")"
+)
+_ID_MOBILE_PHONE = (
+    r"(?<![\w/#+-])08(?:"
+    r"\d{8,11}"
+    r"|\d{1,2}[-.\s]\d{3,5}[-.\s]\d{2,5}(?:[-.\s]\d{1,4})?"
+    r"|\d{1,2}[-.\s]\d{6,9}"
+    r")"
+)
+_PAREN_AREA_PHONE = (
+    r"(?<![\w/#+-])(?:"
+    r"\(0[2-9]\d{1,2}\)\s?\d{3,4}[-\s.]?\d{3,4}"
+    r"|\([2-9]\d{2}\)\s?\d{3}[-\s.]?\d{4}"
+    r")"
+)
+_ID_LANDLINE_PHONE = r"(?<![\w/#+-])0[2-9]\d{1,2}[-\s]\d{3,4}[-\s]?\d{3,4}"
+
+_PHONE_CORE = (
+    f"(?:{_INTL_PHONE}|{_ID_62_PHONE}|{_ID_MOBILE_PHONE}"
+    f"|{_PAREN_AREA_PHONE}|{_ID_LANDLINE_PHONE})(?![\\w/-])"
+)
+_PHONE_PATTERN = re.compile(_PHONE_CORE)
+_PHONE_REMOVE_PATTERN = re.compile(r"(?P<lead>[ \t]+)?(?P<phone>" + _PHONE_CORE + r")")
+
+
+def strip_html(text: str) -> str:
+    """Remove HTML script/style blocks, comments, and tags while preserving word boundaries."""
+    result = _HTML_BLOCK_PATTERN.sub(" ", text)
+    result = _HTML_COMMENT_PATTERN.sub(" ", result)
+    result = _HTML_TAG_PATTERN.sub(" ", result)
+    return re.sub(r"\s+", " ", result).strip()
+
+
+def _is_valid_phone_length(phone: str, digits: str) -> bool:
+    n = len(digits)
+    if phone.startswith("+"):
+        return 8 <= n <= 15
+    if phone.startswith("62"):
+        return 10 <= n <= 14
+    if phone.startswith("08"):
+        return 10 <= n <= 13
+    return 9 <= n <= 12
+
 
 class TextCleaner:
     """Clean and normalize Indonesian text."""
@@ -172,23 +295,19 @@ class TextCleaner:
         return result
 
     def remove_html(self, text: str, force: bool = False) -> str:
-        """Remove HTML tags from text.
+        """Remove HTML tags, script/style blocks, and comments from text.
 
         Args:
             text: Input text with HTML tags
             force: Force remove HTML even if remove_html flag is False
 
         Returns:
-            Text with HTML tags removed
+            Text with HTML tags and script/style blocks removed
         """
         if not self._flags["remove_html"] and not force:
             return text
 
-        # Pattern untuk HTML tags - replace with space to preserve word boundaries
-        html_pattern = r"<[^>]+>"
-        result = re.sub(html_pattern, " ", text)
-        result = re.sub(r"\s+", " ", result).strip()
-        return result
+        return strip_html(text)
 
     def remove_emoji(self, text: str, force: bool = False) -> str:
         """Remove emoji from text.
@@ -203,10 +322,7 @@ class TextCleaner:
         if not self._flags["remove_emoji"] and not force:
             return text
 
-        # Pattern untuk emoji (Unicode ranges)
-        # Menangkap semua karakter emoji berdasarkan Unicode blocks
-        emoji_pattern = r"[\U0001F600-\U0001F64F]|[\U0001F300-\U0001F5FF]|[\U0001F680-\U0001F6FF]|[\U0001F700-\U0001F77F]|[\U0001F780-\U0001F7FF]|[\U0001F800-\U0001F8FF]|[\U0001F900-\U0001F9FF]|[\U0001FA00-\U0001FA6F]|[\U0001FA70-\U0001FAFF]|[\U00002600-\U000026FF]|[\U00002700-\U000027BF]"
-        result = re.sub(emoji_pattern, " ", text)
+        result = _EMOJI_PATTERN.sub(" ", text)
         result = re.sub(r"\s+", " ", result).strip()
         return result
 
@@ -273,29 +389,32 @@ class TextCleaner:
         if not self._flags["remove_phones"] and not force:
             return text
 
-        result = text
         if keep_numbers:
-            # Remove phone formatting but keep numbers using regex substitution
-            # Pattern to match phone numbers with formatting (more precise)
-            phone_pattern = r"(\+62|62|0)([\d\-\(\)]{8,})(?=\s|$)|(\([\d]{3,4}\)\s?[\d\-\(\)]{6,})(?=\s|$)|([\+\d][\d\-\(\)]{8,})(?=\s|$)"
 
-            def remove_phone_match(match):
-                if match.group(1):  # Indonesian format (+62/62/0)
-                    prefix = match.group(1)
-                    numbers = re.sub(r"[\-\(\)\s]", "", match.group(2))
-                    return prefix + numbers
-                elif match.group(3):  # Parenthetical format like (021) 123-4567
-                    numbers = re.sub(r"[\-\(\)\s]", "", match.group(3))
-                    return numbers
-                else:  # International format
-                    numbers = re.sub(r"[\-\(\)\s]", "", match.group(4))
-                    return numbers
+            def normalize_phone_match(match: re.Match[str]) -> str:
+                phone = match.group(0)
+                digits = re.sub(r"\D", "", phone)
+                if not _is_valid_phone_length(phone, digits):
+                    return phone
+                prefix = "+" if phone.startswith("+") else ""
+                return prefix + digits
 
-            result = re.sub(phone_pattern, remove_phone_match, text)
+            result = _PHONE_PATTERN.sub(normalize_phone_match, text)
         else:
-            # Remove entire phone numbers
-            phone_pattern = r"[\+]?[\d\-\(\)\s]{8,}\d"
-            result = re.sub(phone_pattern, "", text)
+
+            def remove_phone_match(match: re.Match[str]) -> str:
+                lead = match.group("lead") or ""
+                phone = match.group("phone")
+                digits = re.sub(r"\D", "", phone)
+                if not _is_valid_phone_length(phone, digits):
+                    return match.group(0)
+                end = match.end()
+                # Avoid leaving an orphan space before trailing punctuation (e.g. "HP 0812-..., cek").
+                if end == len(text) or text[end] in ",.;:!?":
+                    return ""
+                return lead
+
+            result = _PHONE_REMOVE_PATTERN.sub(remove_phone_match, text)
 
         result = re.sub(r"\s+", " ", result).strip()
         return result

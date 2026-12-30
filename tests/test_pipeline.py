@@ -56,8 +56,8 @@ def test_update_config_rebuilds_enabled_steps():
 
 
 NUMBERS_TEXT = "Target 2.000 lokasi pada 2027, naik 15 persen di 1111 desa"
-# Steps whose job is to drop or convert numbers.
-CHANGES_NUMBERS = {"remove_numbers", "text_to_emoji"}
+# Steps whose job is to drop numbers.
+CHANGES_NUMBERS = {"remove_numbers"}
 
 
 def test_steps_keep_the_digits_they_are_not_meant_to_touch():
@@ -70,3 +70,32 @@ def test_steps_keep_the_digits_they_are_not_meant_to_touch():
 def test_remove_currency_drops_only_currency_amounts():
     out = Pipeline({"remove_currency": True}).process("harga Rp1.500.000 atau $20 untuk 2027")
     assert out == "harga atau untuk 2027"
+
+
+def test_pipeline_fixes_all_five_text_cleaning_bugs():
+    assert (
+        Pipeline({"remove_phones": True}).process(
+            "Order INV-2026-123456 tgl 2026-12-30 telp 0812-3456-7890"
+        )
+        == "Order INV-2026-123456 tgl 2026-12-30 telp"
+    )
+    assert (
+        Pipeline({"spell_corrector_sentence": True}).process(
+            "gw buka website online untuk belajar pemograman"
+        )
+        == "gue buka website online untuk belajar pemrograman"
+    )
+    assert (
+        Pipeline({"text_to_emoji": True}).process("Saya senang makan roti hari ini :)")
+        == "Saya senang makan roti hari ini 😊"
+    )
+    emoji_out = Pipeline({"remove_emoji": True}).process("Halo 🇮🇩 👨‍👩‍👧‍👦 ☀️ ⭐ dunia")
+    assert emoji_out == "Halo dunia"
+    assert "\uFE0F" not in emoji_out
+    assert "\u200D" not in emoji_out
+    assert (
+        Pipeline({"clean_html": True}).process(
+            "<style>.x{color:red}</style><p>Halo</p><script>alert('x')</script>"
+        )
+        == "Halo"
+    )
